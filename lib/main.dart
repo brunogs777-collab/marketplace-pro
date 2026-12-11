@@ -1,10 +1,12 @@
-
 import 'package:flutter/material.dart';
+
 import 'package:sqflite/sqflite.dart';
+
 import 'package:path/path.dart' as p;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
   runApp(const MarketplaceApp());
 }
 
@@ -35,9 +37,13 @@ class LocalDB {
       onUpgrade: (database, oldVersion, newVersion) async {
         if (oldVersion < 2) {
           await database.execute('ALTER TABLE historico ADD COLUMN comissao_percentual REAL NOT NULL DEFAULT 0');
+
           await database.execute('ALTER TABLE historico ADD COLUMN tarifa_fixa REAL NOT NULL DEFAULT 0');
+
           await database.execute('ALTER TABLE historico ADD COLUMN frete REAL NOT NULL DEFAULT 0');
+
           await database.execute('ALTER TABLE historico ADD COLUMN embalagem REAL NOT NULL DEFAULT 0');
+
           await database.execute('ALTER TABLE historico ADD COLUMN valor_comissao REAL NOT NULL DEFAULT 0');
         }
       },
@@ -46,11 +52,13 @@ class LocalDB {
 
   static Future<void> salvar(Map<String, dynamic> dados) async {
     final database = await db;
+
     await database.insert('historico', dados);
   }
 
   static Future<List<Map<String, dynamic>>> listar() async {
     final database = await db;
+
     return database.query('historico', orderBy: 'id DESC');
   }
 }
@@ -84,7 +92,10 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int pagina = 0;
+
   int versaoHistorico = 0;
+
+  int versaoResumo = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -94,6 +105,7 @@ class _HomePageState extends State<HomePage> {
         children: [
           const CalculatorPage(),
           HistoryPage(key: ValueKey(versaoHistorico)),
+          SummaryPage(key: ValueKey(versaoResumo)),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -101,7 +113,10 @@ class _HomePageState extends State<HomePage> {
         onDestinationSelected: (value) {
           setState(() {
             pagina = value;
+
             if (value == 1) versaoHistorico++;
+
+            if (value == 2) versaoResumo++;
           });
         },
         destinations: const [
@@ -113,6 +128,11 @@ class _HomePageState extends State<HomePage> {
           NavigationDestination(
             icon: Icon(Icons.history),
             label: 'Histórico',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.bar_chart_outlined),
+            selectedIcon: Icon(Icons.bar_chart),
+            label: 'Resumo',
           ),
         ],
       ),
@@ -129,17 +149,27 @@ class CalculatorPage extends StatefulWidget {
 
 class _CalculatorPageState extends State<CalculatorPage> {
   final produto = TextEditingController();
+
   final custo = TextEditingController();
+
   final venda = TextEditingController();
+
   final taxa = TextEditingController(text: '15');
+
   final tarifa = TextEditingController(text: '4');
+
   final frete = TextEditingController(text: '0');
+
   final embalagem = TextEditingController(text: '0');
 
   String plataforma = 'Mercado Livre';
+
   double lucro = 0;
+
   double margem = 0;
+
   double comissao = 0;
+
   bool calculado = false;
 
   double numero(TextEditingController c) {
@@ -152,10 +182,15 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
   Future<void> calcular() async {
     final c = numero(custo);
+
     final v = numero(venda);
+
     final t = numero(taxa);
+
     final f = numero(tarifa);
+
     final fr = numero(frete);
+
     final e = numero(embalagem);
 
     if (produto.text.trim().isEmpty ||
@@ -166,13 +201,17 @@ class _CalculatorPageState extends State<CalculatorPage> {
           content: Text('Confira o produto e os valores informados.'),
         ),
       );
+
       return;
     }
 
     setState(() {
       comissao = v * t / 100;
+
       lucro = v - c - comissao - f - fr - e;
+
       margem = lucro / v * 100;
+
       calculado = true;
     });
 
@@ -205,7 +244,12 @@ class _CalculatorPageState extends State<CalculatorPage> {
     );
   }
 
-  Widget campo(String titulo, TextEditingController controller) {
+  Widget campo(
+    String titulo,
+    TextEditingController controller, {
+    String prefixo = 'R\$ ',
+    String? sufixo,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 13),
       child: TextField(
@@ -215,7 +259,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
         ),
         decoration: InputDecoration(
           labelText: titulo,
-          prefixText: 'R\$ ',
+          prefixText: prefixo.isEmpty ? null : prefixo,
+          suffixText: sufixo,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -230,12 +275,19 @@ class _CalculatorPageState extends State<CalculatorPage> {
   @override
   void dispose() {
     produto.dispose();
+
     custo.dispose();
+
     venda.dispose();
+
     taxa.dispose();
+
     tarifa.dispose();
+
     frete.dispose();
+
     embalagem.dispose();
+
     super.dispose();
   }
 
@@ -299,6 +351,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
             onChanged: (value) {
               setState(() {
                 plataforma = value!;
+
                 calculado = false;
               });
             },
@@ -306,7 +359,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
           const SizedBox(height: 13),
           campo('Custo de compra do produto', custo),
           campo('Preço de venda', venda),
-          campo('Comissão da plataforma (%)', taxa),
+          campo('Comissão da plataforma (%)', taxa, prefixo: '', sufixo: '%'),
           campo('Tarifa fixa', tarifa),
           campo('Frete pago por você', frete),
           campo('Embalagem', embalagem),
@@ -389,11 +442,13 @@ class _HistoryPageState extends State<HistoryPage> {
   @override
   void initState() {
     super.initState();
+
     _historico = LocalDB.listar();
   }
 
   Future<void> _atualizar() async {
     setState(() => _historico = LocalDB.listar());
+
     await _historico;
   }
 
@@ -416,61 +471,367 @@ class _HistoryPageState extends State<HistoryPage> {
       body: RefreshIndicator(
         onRefresh: _atualizar,
         child: FutureBuilder<List<Map<String, dynamic>>>(
-        future: _historico,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return ListView(
-              children: const [
-                SizedBox(height: 180),
-                Center(child: Text('Erro ao carregar o histórico.')),
+          future: _historico,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return ListView(
+                children: const [
+                  SizedBox(height: 180),
+                  Center(child: Text('Erro ao carregar o histórico.')),
+                ],
+              );
+            }
+
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            final itens = snapshot.data!;
+
+            if (itens.isEmpty) {
+              return const Center(
+                child: Text('Nenhuma simulação salva ainda.'),
+              );
+            }
+
+            return ListView.builder(
+              padding: const EdgeInsets.all(12),
+              itemCount: itens.length,
+              itemBuilder: (context, index) {
+                final item = itens[index];
+
+                final valorLucro = (item['lucro'] as num).toDouble();
+
+                return Card(
+                  child: ListTile(
+                    leading: const CircleAvatar(
+                      child: Icon(Icons.shopping_bag),
+                    ),
+                    title: Text(item['produto'].toString()),
+                    subtitle: Text(
+                      '${item['plataforma']}\n'
+                      'Margem: ${(item['margem'] as num).toStringAsFixed(2)}%',
+                    ),
+                    isThreeLine: true,
+                    trailing: Text(
+                      'R\$ ${valorLucro.toStringAsFixed(2)}',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: valorLucro >= 0 ? Colors.green : Colors.red,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class SummaryPage extends StatefulWidget {
+  const SummaryPage({super.key});
+
+  @override
+  State<SummaryPage> createState() => _SummaryPageState();
+}
+
+class _SummaryPageState extends State<SummaryPage> {
+  late Future<List<Map<String, dynamic>>> _historico;
+
+  static const plataformas = ['Mercado Livre', 'Shopee', 'TikTok Shop'];
+
+  @override
+  void initState() {
+    super.initState();
+
+    _historico = LocalDB.listar();
+  }
+
+  Future<void> _atualizar() async {
+    setState(() => _historico = LocalDB.listar());
+
+    await _historico;
+  }
+
+  String dinheiro(double valor) {
+    return 'R\$ ${valor.toStringAsFixed(2).replaceAll('.', ',')}';
+  }
+
+  String porcentagem(double valor) {
+    return '${valor.toStringAsFixed(2).replaceAll('.', ',')}%';
+  }
+
+  double soma(List<Map<String, dynamic>> itens, String coluna) {
+    var total = 0.0;
+
+    for (final item in itens) {
+      total += (item[coluna] as num?)?.toDouble() ?? 0;
+    }
+
+    return total;
+  }
+
+  double margemMedia(List<Map<String, dynamic>> itens) {
+    if (itens.isEmpty) return 0;
+
+    return soma(itens, 'margem') / itens.length;
+  }
+
+  Widget linha(String rotulo, String valor, {Color? corValor}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(rotulo, style: const TextStyle(color: Colors.black54)),
+          Text(
+            valor,
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: corValor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget cartaoPlataforma(
+    String plataforma,
+    List<Map<String, dynamic>> itens,
+  ) {
+    final lucroTotal = soma(itens, 'lucro');
+
+    return Card(
+      color: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const CircleAvatar(
+                  backgroundColor: Color(0xFFE1F3E9),
+                  child: Icon(
+                    Icons.storefront,
+                    color: Color(0xFF137A55),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  plataforma,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ],
-            );
-          }
+            ),
+            const SizedBox(height: 12),
+            linha('Vendas', '${itens.length}'),
+            linha(
+              'Lucro total',
+              dinheiro(lucroTotal),
+              corValor: lucroTotal >= 0 ? Colors.green : Colors.red,
+            ),
+            linha('Faturamento', dinheiro(soma(itens, 'venda'))),
+            linha('Margem média', porcentagem(margemMedia(itens))),
+          ],
+        ),
+      ),
+    );
+  }
 
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'Resumo de vendas',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Atualizar resumo',
+            onPressed: _atualizar,
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: _atualizar,
+        child: FutureBuilder<List<Map<String, dynamic>>>(
+          future: _historico,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return ListView(
+                children: const [
+                  SizedBox(height: 180),
+                  Center(child: Text('Erro ao carregar o resumo.')),
+                ],
+              );
+            }
 
-          final itens = snapshot.data!;
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-          if (itens.isEmpty) {
-            return const Center(
-              child: Text('Nenhuma simulação salva ainda.'),
-            );
-          }
+            final itens = snapshot.data!;
 
-          return ListView.builder(
-            padding: const EdgeInsets.all(12),
-            itemCount: itens.length,
-            itemBuilder: (context, index) {
-              final item = itens[index];
-              final valorLucro = (item['lucro'] as num).toDouble();
-
-              return Card(
-                child: ListTile(
-                  leading: const CircleAvatar(
-                    child: Icon(Icons.shopping_bag),
+            if (itens.isEmpty) {
+              return ListView(
+                padding: const EdgeInsets.all(24),
+                children: const [
+                  SizedBox(height: 120),
+                  Icon(
+                    Icons.bar_chart,
+                    size: 64,
+                    color: Color(0xFF137A55),
                   ),
-                  title: Text(item['produto'].toString()),
-                  subtitle: Text(
-                    '${item['plataforma']}\n'
-                    'Margem: ${(item['margem'] as num).toStringAsFixed(2)}%',
-                  ),
-                  isThreeLine: true,
-                  trailing: Text(
-                    'R\$ ${valorLucro.toStringAsFixed(2)}',
+                  SizedBox(height: 16),
+                  Text(
+                    'Nenhum cálculo salvo ainda.',
+                    textAlign: TextAlign.center,
                     style: TextStyle(
+                      fontSize: 18,
                       fontWeight: FontWeight.bold,
-                      color: valorLucro >= 0 ? Colors.green : Colors.red,
+                    ),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'Faça um cálculo na aba Calculadora e o resumo '
+                    'das suas vendas aparece aqui.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.black54),
+                  ),
+                ],
+              );
+            }
+
+            final lucroTotal = soma(itens, 'lucro');
+
+            final faturamentoTotal = soma(itens, 'venda');
+
+            var maisLucrativo = itens.first;
+
+            for (final item in itens) {
+              final lucroItem = (item['lucro'] as num?)?.toDouble() ?? 0;
+
+              final lucroAtual =
+                  (maisLucrativo['lucro'] as num?)?.toDouble() ?? 0;
+
+              if (lucroItem > lucroAtual) {
+                maisLucrativo = item;
+              }
+            }
+
+            final lucroMaisLucrativo =
+                (maisLucrativo['lucro'] as num?)?.toDouble() ?? 0;
+
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Card(
+                  color: lucroTotal >= 0
+                      ? const Color(0xFFE1F3E9)
+                      : const Color(0xFFFFE5E5),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'LUCRO TOTAL',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          dinheiro(lucroTotal),
+                          style: TextStyle(
+                            fontSize: 34,
+                            fontWeight: FontWeight.bold,
+                            color: lucroTotal >= 0
+                                ? const Color(0xFF137A55)
+                                : Colors.red,
+                          ),
+                        ),
+                        const Divider(),
+                        linha('Vendas', '${itens.length}'),
+                        linha('Faturamento total', dinheiro(faturamentoTotal)),
+                        linha(
+                          'Margem média',
+                          porcentagem(margemMedia(itens)),
+                        ),
+                      ],
                     ),
                   ),
                 ),
-              );
-            },
-          );
-        },
-      ),
+                const SizedBox(height: 20),
+                const Text(
+                  'LUCRO POR PLATAFORMA',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 10),
+                for (final plataforma in plataformas) ...[
+                  cartaoPlataforma(
+                    plataforma,
+                    itens
+                        .where((item) => item['plataforma'] == plataforma)
+                        .toList(),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                const SizedBox(height: 8),
+                const Text(
+                  'PRODUTO MAIS LUCRATIVO',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 10),
+                Card(
+                  color: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: Color(0xFFE1F3E9),
+                      child: Icon(
+                        Icons.emoji_events,
+                        color: Color(0xFF137A55),
+                      ),
+                    ),
+                    title: Text(
+                      maisLucrativo['produto'].toString(),
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text('${maisLucrativo['plataforma']}'),
+                    trailing: Text(
+                      dinheiro(lucroMaisLucrativo),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: lucroMaisLucrativo >= 0
+                            ? Colors.green
+                            : Colors.red,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
+      ),
     );
   }
 }
