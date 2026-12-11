@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:sqflite/sqflite.dart';
 
@@ -6,6 +7,15 @@ import 'package:path/path.dart' as p;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      systemNavigationBarColor: Color(0xFF0B1712),
+      systemNavigationBarIconBrightness: Brightness.light,
+    ),
+  );
 
   runApp(const MarketplaceApp());
 }
@@ -63,6 +73,230 @@ class LocalDB {
   }
 }
 
+/// Paleta do tema escuro premium (verde profundo + esmeralda + dourado).
+class Pal {
+  static const fundoTopo = Color(0xFF0C2118);
+  static const fundoMeio = Color(0xFF0A120E);
+  static const fundoBase = Color(0xFF070B09);
+  static const cartao = Color(0xFF14231B);
+  static const cartaoClaro = Color(0xFF1B2F24);
+  static const campo = Color(0xFF16241C);
+  static const borda = Color(0x1FFFFFFF);
+  static const esmeralda = Color(0xFF2ECC8F);
+  static const esmeraldaClaro = Color(0xFF35D99A);
+  static const esmeraldaEscuro = Color(0xFF137A55);
+  static const dourado = Color(0xFFE8C468);
+  static const vermelho = Color(0xFFFF7A7A);
+  static const texto = Color(0xFFF2F7F4);
+  static const textoSuave = Color(0xFF9DB8AB);
+  static const navFundo = Color(0xFF0B1712);
+}
+
+/// Cor da marca de cada plataforma.
+Color corPlataforma(String plataforma) {
+  switch (plataforma) {
+    case 'Mercado Livre':
+      return const Color(0xFFFFE600);
+    case 'Shopee':
+      return const Color(0xFFEE4D2D);
+    case 'TikTok Shop':
+      return const Color(0xFF25F4EE);
+    default:
+      return Pal.esmeralda;
+  }
+}
+
+IconData iconePlataforma(String plataforma) {
+  switch (plataforma) {
+    case 'Mercado Livre':
+      return Icons.handshake_outlined;
+    case 'Shopee':
+      return Icons.shopping_bag_outlined;
+    case 'TikTok Shop':
+      return Icons.music_note;
+    default:
+      return Icons.storefront_outlined;
+  }
+}
+
+Color corIconePlataforma(String plataforma) {
+  switch (plataforma) {
+    case 'Mercado Livre':
+      return const Color(0xFF2D3277);
+    case 'Shopee':
+      return Colors.white;
+    case 'TikTok Shop':
+      return const Color(0xFF25F4EE);
+    default:
+      return Colors.white;
+  }
+}
+
+/// Quadrado arredondado com a cor e o ícone da plataforma.
+Widget avatarPlataforma(String plataforma, {double tamanho = 48}) {
+  final tiktok = plataforma == 'TikTok Shop';
+
+  return Container(
+    width: tamanho,
+    height: tamanho,
+    decoration: BoxDecoration(
+      color: tiktok ? Colors.black : corPlataforma(plataforma),
+      borderRadius: BorderRadius.circular(14),
+      border: tiktok
+          ? Border.all(color: const Color(0xFF25F4EE), width: 1.4)
+          : null,
+    ),
+    child: Icon(
+      iconePlataforma(plataforma),
+      color: corIconePlataforma(plataforma),
+      size: tamanho * 0.52,
+    ),
+  );
+}
+
+/// Decoração padrão dos cartões escuros.
+BoxDecoration decoracaoCartao({Color? cor, Color? corBorda}) {
+  return BoxDecoration(
+    color: cor ?? Pal.cartao,
+    borderRadius: BorderRadius.circular(22),
+    border: Border.all(color: corBorda ?? Pal.borda),
+    boxShadow: [
+      BoxShadow(
+        color: Colors.black.withAlpha(80),
+        blurRadius: 18,
+        offset: const Offset(0, 8),
+      ),
+    ],
+  );
+}
+
+/// Rótulo pequeno em caixa alta usado nos títulos de seção.
+Widget rotuloSecao(String texto) {
+  return Text(
+    texto,
+    style: const TextStyle(
+      color: Pal.textoSuave,
+      fontSize: 12,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 1.6,
+    ),
+  );
+}
+
+/// Fundo rico do app: gradiente verde profundo com brilhos suaves.
+class FundoApp extends StatelessWidget {
+  const FundoApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Pal.fundoTopo, Pal.fundoMeio, Pal.fundoBase],
+          stops: [0, 0.45, 1],
+        ),
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            top: -130,
+            right: -90,
+            child: _Brilho(cor: Color(0x382ECC8F), tamanho: 330),
+          ),
+          Positioned(
+            top: 190,
+            left: -150,
+            child: _Brilho(cor: Color(0x1FE8C468), tamanho: 310),
+          ),
+          Positioned(
+            bottom: -160,
+            right: -110,
+            child: _Brilho(cor: Color(0x24137A55), tamanho: 340),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Brilho extends StatelessWidget {
+  final Color cor;
+  final double tamanho;
+
+  const _Brilho({required this.cor, required this.tamanho});
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: tamanho,
+        height: tamanho,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [cor, cor.withAlpha(0)],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Estado vazio bonito, usado no Histórico e no Resumo.
+Widget estadoVazio({
+  required IconData icone,
+  required String titulo,
+  required String texto,
+}) {
+  return ListView(
+    padding: const EdgeInsets.all(28),
+    children: [
+      const SizedBox(height: 110),
+      Center(
+        child: Container(
+          width: 96,
+          height: 96,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Pal.cartaoClaro, Pal.cartao],
+            ),
+            border: Border.all(color: Pal.borda),
+            boxShadow: [
+              BoxShadow(
+                color: Pal.esmeralda.withAlpha(45),
+                blurRadius: 28,
+                offset: const Offset(0, 10),
+              ),
+            ],
+          ),
+          child: Icon(icone, size: 44, color: Pal.esmeralda),
+        ),
+      ),
+      const SizedBox(height: 22),
+      Text(
+        titulo,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          color: Pal.texto,
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        texto,
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Pal.textoSuave, fontSize: 14.5, height: 1.45),
+      ),
+    ],
+  );
+}
+
 class MarketplaceApp extends StatelessWidget {
   const MarketplaceApp({super.key});
 
@@ -73,10 +307,67 @@ class MarketplaceApp extends StatelessWidget {
       title: 'Marketplace PRO',
       theme: ThemeData(
         useMaterial3: true,
+        brightness: Brightness.dark,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF137A55),
+          seedColor: Pal.esmeraldaEscuro,
+          brightness: Brightness.dark,
         ),
-        scaffoldBackgroundColor: const Color(0xFFF5F7F6),
+        scaffoldBackgroundColor: Pal.fundoBase,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          surfaceTintColor: Colors.transparent,
+          centerTitle: false,
+          titleTextStyle: TextStyle(
+            color: Pal.texto,
+            fontSize: 23,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -0.3,
+          ),
+          iconTheme: IconThemeData(color: Pal.texto),
+        ),
+        navigationBarTheme: NavigationBarThemeData(
+          backgroundColor: Pal.navFundo,
+          surfaceTintColor: Colors.transparent,
+          indicatorColor: Pal.esmeralda.withAlpha(56),
+          height: 72,
+          iconTheme: WidgetStateProperty.resolveWith(
+            (states) => IconThemeData(
+              color: states.contains(WidgetState.selected)
+                  ? Pal.esmeralda
+                  : Pal.textoSuave,
+              size: 26,
+            ),
+          ),
+          labelTextStyle: WidgetStateProperty.resolveWith(
+            (states) => TextStyle(
+              color: states.contains(WidgetState.selected)
+                  ? Pal.texto
+                  : Pal.textoSuave,
+              fontSize: 12.5,
+              fontWeight: states.contains(WidgetState.selected)
+                  ? FontWeight.w700
+                  : FontWeight.w500,
+            ),
+          ),
+        ),
+        snackBarTheme: SnackBarThemeData(
+          backgroundColor: Pal.cartaoClaro,
+          contentTextStyle: const TextStyle(
+            color: Pal.texto,
+            fontSize: 14.5,
+            fontWeight: FontWeight.w600,
+          ),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: const BorderSide(color: Pal.borda),
+          ),
+        ),
+        progressIndicatorTheme: const ProgressIndicatorThemeData(
+          color: Pal.esmeralda,
+        ),
       ),
       home: const HomePage(),
     );
@@ -100,41 +391,51 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(
-        index: pagina,
+      body: Stack(
         children: [
-          const CalculatorPage(),
-          HistoryPage(key: ValueKey(versaoHistorico)),
-          SummaryPage(key: ValueKey(versaoResumo)),
+          const Positioned.fill(child: FundoApp()),
+          IndexedStack(
+            index: pagina,
+            children: [
+              const CalculatorPage(),
+              HistoryPage(key: ValueKey(versaoHistorico)),
+              SummaryPage(key: ValueKey(versaoResumo)),
+            ],
+          ),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: pagina,
-        onDestinationSelected: (value) {
-          setState(() {
-            pagina = value;
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: Pal.borda)),
+        ),
+        child: NavigationBar(
+          selectedIndex: pagina,
+          onDestinationSelected: (value) {
+            setState(() {
+              pagina = value;
 
-            if (value == 1) versaoHistorico++;
+              if (value == 1) versaoHistorico++;
 
-            if (value == 2) versaoResumo++;
-          });
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.calculate_outlined),
-            selectedIcon: Icon(Icons.calculate),
-            label: 'Calculadora',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.history),
-            label: 'Histórico',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.bar_chart_outlined),
-            selectedIcon: Icon(Icons.bar_chart),
-            label: 'Resumo',
-          ),
-        ],
+              if (value == 2) versaoResumo++;
+            });
+          },
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.calculate_outlined),
+              selectedIcon: Icon(Icons.calculate),
+              label: 'Calculadora',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.history),
+              label: 'Histórico',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.bar_chart_outlined),
+              selectedIcon: Icon(Icons.bar_chart),
+              label: 'Resumo',
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -162,6 +463,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
   final embalagem = TextEditingController(text: '0');
 
+  final _rolagem = ScrollController();
+
   String plataforma = 'Mercado Livre';
 
   double lucro = 0;
@@ -171,6 +474,10 @@ class _CalculatorPageState extends State<CalculatorPage> {
   double comissao = 0;
 
   bool calculado = false;
+
+  int _versaoResultado = 0;
+
+  static const plataformas = ['Mercado Livre', 'Shopee', 'TikTok Shop'];
 
   double numero(TextEditingController c) {
     return double.tryParse(c.text.replaceAll(',', '.')) ?? 0;
@@ -213,10 +520,23 @@ class _CalculatorPageState extends State<CalculatorPage> {
       margem = lucro / v * 100;
 
       calculado = true;
+
+      _versaoResultado++;
     });
 
     // Salva cada cálculo automaticamente no banco local.
     await salvar();
+
+    // Rola a tela até o cartão de resultado.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_rolagem.hasClients) {
+        _rolagem.animateTo(
+          _rolagem.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 550),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
   }
 
   Future<void> salvar() async {
@@ -244,30 +564,321 @@ class _CalculatorPageState extends State<CalculatorPage> {
     );
   }
 
+  InputDecoration decoracaoCampo({
+    required String titulo,
+    required IconData icone,
+    String? prefixo,
+    String? sufixo,
+  }) {
+    OutlineInputBorder borda(Color cor, double largura) {
+      return OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: cor, width: largura),
+      );
+    }
+
+    return InputDecoration(
+      labelText: titulo,
+      labelStyle: const TextStyle(color: Pal.textoSuave, fontSize: 15),
+      floatingLabelStyle: const TextStyle(
+        color: Pal.esmeralda,
+        fontWeight: FontWeight.w700,
+      ),
+      prefixIcon: Icon(icone, color: Pal.textoSuave, size: 22),
+      prefixText: prefixo,
+      prefixStyle: const TextStyle(color: Pal.textoSuave, fontSize: 16),
+      suffixText: sufixo,
+      suffixStyle: const TextStyle(color: Pal.textoSuave, fontSize: 16),
+      filled: true,
+      fillColor: Pal.campo,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+      border: borda(Pal.borda, 1),
+      enabledBorder: borda(Pal.borda, 1),
+      focusedBorder: borda(Pal.esmeralda, 1.8),
+    );
+  }
+
   Widget campo(
     String titulo,
-    TextEditingController controller, {
+    TextEditingController controller,
+    IconData icone, {
     String prefixo = 'R\$ ',
     String? sufixo,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 13),
+      padding: const EdgeInsets.only(bottom: 14),
       child: TextField(
         controller: controller,
         keyboardType: const TextInputType.numberWithOptions(
           decimal: true,
         ),
-        decoration: InputDecoration(
-          labelText: titulo,
-          prefixText: prefixo.isEmpty ? null : prefixo,
-          suffixText: sufixo,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          filled: true,
-          fillColor: Colors.white,
+        cursorColor: Pal.esmeralda,
+        style: const TextStyle(
+          color: Pal.texto,
+          fontSize: 17,
+          fontWeight: FontWeight.w600,
+        ),
+        decoration: decoracaoCampo(
+          titulo: titulo,
+          icone: icone,
+          prefixo: prefixo.isEmpty ? null : prefixo,
+          sufixo: sufixo,
         ),
         onChanged: (_) => setState(() => calculado = false),
+      ),
+    );
+  }
+
+  /// Seletor visual de plataforma: três cartões tocáveis com a cor da marca.
+  Widget seletorPlataforma() {
+    return Row(
+      children: [
+        for (var i = 0; i < plataformas.length; i++) ...[
+          if (i > 0) const SizedBox(width: 10),
+          Expanded(child: _opcaoPlataforma(plataformas[i])),
+        ],
+      ],
+    );
+  }
+
+  Widget _opcaoPlataforma(String nome) {
+    final selecionada = plataforma == nome;
+    final cor = corPlataforma(nome);
+    final nomeCurto = nome.replaceAll(' ', '\n');
+
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          plataforma = nome;
+
+          calculado = false;
+        });
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+        height: 92,
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+        decoration: BoxDecoration(
+          color: selecionada ? cor.withAlpha(38) : Pal.campo,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: selecionada ? cor : Pal.borda,
+            width: selecionada ? 2 : 1,
+          ),
+          boxShadow: selecionada
+              ? [
+                  BoxShadow(
+                    color: cor.withAlpha(70),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ]
+              : null,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            avatarPlataforma(nome, tamanho: 36),
+            const SizedBox(height: 7),
+            Text(
+              nomeCurto,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              style: TextStyle(
+                color: selecionada ? Pal.texto : Pal.textoSuave,
+                fontSize: 12.5,
+                height: 1.15,
+                fontWeight:
+                    selecionada ? FontWeight.w800 : FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget cartaoResultado() {
+    final positivo = lucro >= 0;
+    final corDestaque = positivo ? Pal.dourado : Pal.vermelho;
+
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(_versaoResultado),
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 520),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, child) {
+        return Opacity(
+          opacity: t,
+          child: Transform.translate(
+            offset: Offset(0, 26 * (1 - t)),
+            child: child,
+          ),
+        );
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: positivo
+                ? const [Color(0xFF123B2A), Color(0xFF0D2A1E)]
+                : const [Color(0xFF3D2024), Color(0xFF2A1518)],
+          ),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: (positivo ? Pal.esmeralda : Pal.vermelho).withAlpha(90),
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: (positivo ? Pal.esmeralda : Pal.vermelho).withAlpha(45),
+              blurRadius: 26,
+              offset: const Offset(0, 12),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  positivo ? Icons.trending_up : Icons.trending_down,
+                  color: corDestaque,
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
+                const Text(
+                  'RESULTADO DA VENDA',
+                  style: TextStyle(
+                    color: Pal.textoSuave,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.6,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: lucro),
+              duration: const Duration(milliseconds: 750),
+              curve: Curves.easeOutCubic,
+              builder: (context, valor, _) {
+                return FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    dinheiro(valor),
+                    style: TextStyle(
+                      color: corDestaque,
+                      fontSize: 46,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -1,
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 2),
+            const Text(
+              'Lucro líquido estimado',
+              style: TextStyle(color: Pal.textoSuave, fontSize: 14),
+            ),
+            const SizedBox(height: 16),
+            const Divider(color: Pal.borda, height: 1),
+            const SizedBox(height: 14),
+            _linhaResultado('Comissão', dinheiro(comissao)),
+            const SizedBox(height: 8),
+            _linhaResultado(
+              'Margem de lucro',
+              '${margem.toStringAsFixed(2).replaceAll('.', ',')}%',
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                const Icon(Icons.check_circle, color: Pal.esmeralda, size: 19),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Cálculo salvo automaticamente no histórico',
+                    style: TextStyle(
+                      color: Pal.esmeralda,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _linhaResultado(String rotulo, String valor) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          rotulo,
+          style: const TextStyle(color: Pal.textoSuave, fontSize: 15),
+        ),
+        Text(
+          valor,
+          style: const TextStyle(
+            color: Pal.texto,
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget botaoCalcular() {
+    return Container(
+      height: 60,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [Pal.esmeraldaClaro, Color(0xFF159A68)],
+        ),
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: [
+          BoxShadow(
+            color: Pal.esmeralda.withAlpha(95),
+            blurRadius: 22,
+            offset: const Offset(0, 9),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: calcular,
+          borderRadius: BorderRadius.circular(18),
+          child: const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.calculate, color: Color(0xFF052E1F), size: 24),
+              SizedBox(width: 10),
+              Text(
+                'CALCULAR MEU LUCRO',
+                style: TextStyle(
+                  color: Color(0xFF052E1F),
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.6,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -288,142 +899,132 @@ class _CalculatorPageState extends State<CalculatorPage> {
 
     embalagem.dispose();
 
+    _rolagem.dispose();
+
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
-          const Text(
-            'Marketplace PRO',
-            style: TextStyle(
-              fontSize: 27,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF137A55),
-            ),
-          ),
-          const Text(
-            'Controle seus custos e descubra seu lucro.',
-            style: TextStyle(color: Colors.black54),
-          ),
-          const SizedBox(height: 22),
-          const Text(
-            'CALCULADORA DE VENDAS',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: produto,
-            decoration: const InputDecoration(
-              labelText: 'Nome do produto',
-              prefixIcon: Icon(Icons.inventory_2_outlined),
-              border: OutlineInputBorder(),
-              filled: true,
-              fillColor: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 13),
-          DropdownButtonFormField<String>(
-            value: plataforma,
-            decoration: const InputDecoration(
-              labelText: 'Marketplace',
-              border: OutlineInputBorder(),
-              filled: true,
-              fillColor: Colors.white,
-            ),
-            items: const [
-              DropdownMenuItem(
-                value: 'Mercado Livre',
-                child: Text('Mercado Livre'),
-              ),
-              DropdownMenuItem(
-                value: 'Shopee',
-                child: Text('Shopee'),
-              ),
-              DropdownMenuItem(
-                value: 'TikTok Shop',
-                child: Text('TikTok Shop'),
-              ),
-            ],
-            onChanged: (value) {
-              setState(() {
-                plataforma = value!;
-
-                calculado = false;
-              });
-            },
-          ),
-          const SizedBox(height: 13),
-          campo('Custo de compra do produto', custo),
-          campo('Preço de venda', venda),
-          campo('Comissão da plataforma (%)', taxa, prefixo: '', sufixo: '%'),
-          campo('Tarifa fixa', tarifa),
-          campo('Frete pago por você', frete),
-          campo('Embalagem', embalagem),
-          SizedBox(
-            height: 52,
-            child: FilledButton.icon(
-              onPressed: calcular,
-              icon: const Icon(Icons.calculate),
-              label: const Text('CALCULAR MEU LUCRO'),
-            ),
-          ),
-          if (calculado) ...[
-            const SizedBox(height: 20),
-            Card(
-              color: lucro >= 0
-                  ? const Color(0xFFE1F3E9)
-                  : const Color(0xFFFFE5E5),
-              child: Padding(
-                padding: const EdgeInsets.all(18),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'RESULTADO DA VENDA',
-                      style: TextStyle(fontWeight: FontWeight.bold),
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
+          child: botaoCalcular(),
+        ),
+      ),
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          controller: _rolagem,
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 54,
+                  height: 54,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [Pal.esmeraldaClaro, Pal.esmeraldaEscuro],
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      dinheiro(lucro),
-                      style: TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                        color: lucro >= 0 ? Colors.green : Colors.red,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Pal.esmeralda.withAlpha(90),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
                       ),
-                    ),
-                    const Text('Lucro líquido estimado'),
-                    const Divider(),
-                    Text('Comissão: ${dinheiro(comissao)}'),
-                    Text('Margem de lucro: ${margem.toStringAsFixed(2)}%'),
-                    const SizedBox(height: 12),
-                    const Row(
-                      children: [
-                        Icon(Icons.check_circle, color: Colors.green, size: 18),
-                        SizedBox(width: 7),
-                        Expanded(
-                          child: Text(
-                            'Cálculo salvo automaticamente no histórico',
-                            style: TextStyle(color: Colors.green, fontWeight: FontWeight.w600),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.trending_up,
+                    color: Colors.white,
+                    size: 30,
+                  ),
                 ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      RichText(
+                        text: const TextSpan(
+                          style: TextStyle(
+                            color: Pal.texto,
+                            fontSize: 26,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.4,
+                          ),
+                          children: [
+                            TextSpan(text: 'Marketplace '),
+                            TextSpan(
+                              text: 'PRO',
+                              style: TextStyle(color: Pal.dourado),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        'Controle seus custos e descubra seu lucro.',
+                        style: TextStyle(color: Pal.textoSuave, fontSize: 13.5),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 28),
+            rotuloSecao('CALCULADORA DE VENDAS'),
+            const SizedBox(height: 14),
+            TextField(
+              controller: produto,
+              textCapitalization: TextCapitalization.words,
+              cursorColor: Pal.esmeralda,
+              style: const TextStyle(
+                color: Pal.texto,
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
               ),
+              decoration: decoracaoCampo(
+                titulo: 'Nome do produto',
+                icone: Icons.inventory_2_outlined,
+              ),
+            ),
+            const SizedBox(height: 18),
+            rotuloSecao('MARKETPLACE'),
+            const SizedBox(height: 10),
+            seletorPlataforma(),
+            const SizedBox(height: 20),
+            campo('Custo de compra do produto', custo, Icons.shopping_cart_outlined),
+            campo('Preço de venda', venda, Icons.sell_outlined),
+            campo(
+              'Comissão da plataforma (%)',
+              taxa,
+              Icons.percent,
+              prefixo: '',
+              sufixo: '%',
+            ),
+            campo('Tarifa fixa', tarifa, Icons.receipt_long_outlined),
+            campo('Frete pago por você', frete, Icons.local_shipping_outlined),
+            campo('Embalagem', embalagem, Icons.inventory_outlined),
+            if (calculado) ...[
+              const SizedBox(height: 8),
+              cartaoResultado(),
+            ],
+            const SizedBox(height: 22),
+            const Text(
+              'Cálculos realizados localmente no aparelho.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Pal.textoSuave, fontSize: 12),
             ),
           ],
-          const SizedBox(height: 20),
-          const Text(
-            'Cálculos realizados localmente no aparelho.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.black54, fontSize: 12),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -452,33 +1053,107 @@ class _HistoryPageState extends State<HistoryPage> {
     await _historico;
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Histórico de vendas',
-          style: TextStyle(fontWeight: FontWeight.bold),
+  String dinheiro(double valor) {
+    return 'R\$ ${valor.toStringAsFixed(2).replaceAll('.', ',')}';
+  }
+
+  Widget _botaoAtualizar() {
+    return Padding(
+      padding: const EdgeInsets.only(right: 10),
+      child: IconButton(
+        tooltip: 'Atualizar histórico',
+        onPressed: _atualizar,
+        style: IconButton.styleFrom(
+          backgroundColor: Pal.cartao,
+          side: const BorderSide(color: Pal.borda),
         ),
-        actions: [
-          IconButton(
-            tooltip: 'Atualizar histórico',
-            onPressed: _atualizar,
-            icon: const Icon(Icons.refresh),
+        icon: const Icon(Icons.refresh, color: Pal.esmeralda),
+      ),
+    );
+  }
+
+  Widget _itemHistorico(Map<String, dynamic> item) {
+    final valorLucro = (item['lucro'] as num).toDouble();
+    final plataforma = item['plataforma'].toString();
+    final margem = (item['margem'] as num).toStringAsFixed(2).replaceAll('.', ',');
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: decoracaoCartao(),
+      child: Row(
+        children: [
+          avatarPlataforma(plataforma, tamanho: 50),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item['produto'].toString(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Pal.texto,
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '$plataforma • Margem: $margem%',
+                  style: const TextStyle(
+                    color: Pal.textoSuave,
+                    fontSize: 13.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                dinheiro(valorLucro),
+                style: TextStyle(
+                  color: valorLucro >= 0 ? Pal.dourado : Pal.vermelho,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 2),
+              const Text(
+                'lucro',
+                style: TextStyle(color: Pal.textoSuave, fontSize: 11.5),
+              ),
+            ],
           ),
         ],
       ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        title: const Text('Histórico de vendas'),
+        actions: [_botaoAtualizar()],
+      ),
       body: RefreshIndicator(
         onRefresh: _atualizar,
+        color: Pal.esmeralda,
+        backgroundColor: Pal.cartaoClaro,
         child: FutureBuilder<List<Map<String, dynamic>>>(
           future: _historico,
           builder: (context, snapshot) {
             if (snapshot.hasError) {
-              return ListView(
-                children: const [
-                  SizedBox(height: 180),
-                  Center(child: Text('Erro ao carregar o histórico.')),
-                ],
+              return estadoVazio(
+                icone: Icons.error_outline,
+                titulo: 'Erro ao carregar o histórico.',
+                texto: 'Puxe a tela para baixo para tentar de novo.',
               );
             }
 
@@ -489,39 +1164,19 @@ class _HistoryPageState extends State<HistoryPage> {
             final itens = snapshot.data!;
 
             if (itens.isEmpty) {
-              return const Center(
-                child: Text('Nenhuma simulação salva ainda.'),
+              return estadoVazio(
+                icone: Icons.history,
+                titulo: 'Nenhuma simulação salva ainda.',
+                texto:
+                    'Faça um cálculo na aba Calculadora e ele aparece aqui automaticamente.',
               );
             }
 
             return ListView.builder(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
               itemCount: itens.length,
               itemBuilder: (context, index) {
-                final item = itens[index];
-
-                final valorLucro = (item['lucro'] as num).toDouble();
-
-                return Card(
-                  child: ListTile(
-                    leading: const CircleAvatar(
-                      child: Icon(Icons.shopping_bag),
-                    ),
-                    title: Text(item['produto'].toString()),
-                    subtitle: Text(
-                      '${item['plataforma']}\n'
-                      'Margem: ${(item['margem'] as num).toStringAsFixed(2)}%',
-                    ),
-                    isThreeLine: true,
-                    trailing: Text(
-                      'R\$ ${valorLucro.toStringAsFixed(2)}',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: valorLucro >= 0 ? Colors.green : Colors.red,
-                      ),
-                    ),
-                  ),
-                );
+                return _itemHistorico(itens[index]);
               },
             );
           },
@@ -580,21 +1235,181 @@ class _SummaryPageState extends State<SummaryPage> {
     return soma(itens, 'margem') / itens.length;
   }
 
+  Widget _botaoAtualizar() {
+    return Padding(
+      padding: const EdgeInsets.only(right: 10),
+      child: IconButton(
+        tooltip: 'Atualizar resumo',
+        onPressed: _atualizar,
+        style: IconButton.styleFrom(
+          backgroundColor: Pal.cartao,
+          side: const BorderSide(color: Pal.borda),
+        ),
+        icon: const Icon(Icons.refresh, color: Pal.esmeralda),
+      ),
+    );
+  }
+
   Widget linha(String rotulo, String valor, {Color? corValor}) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(rotulo, style: const TextStyle(color: Colors.black54)),
+          Text(
+            rotulo,
+            style: const TextStyle(color: Pal.textoSuave, fontSize: 14.5),
+          ),
           Text(
             valor,
             style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: corValor,
+              color: corValor ?? Pal.texto,
+              fontSize: 15.5,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _estatistica(String rotulo, String valor) {
+    return Expanded(
+      child: Column(
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              valor,
+              style: const TextStyle(
+                color: Pal.texto,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            rotulo.toUpperCase(),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Pal.textoSuave,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.1,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _cartaoLucroTotal(List<Map<String, dynamic>> itens) {
+    final lucroTotal = soma(itens, 'lucro');
+    final positivo = lucroTotal >= 0;
+
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: positivo
+              ? const [Color(0xFF0F5C3E), Color(0xFF093D29)]
+              : const [Color(0xFF4A2328), Color(0xFF33161A)],
+        ),
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(
+          color: (positivo ? Pal.esmeralda : Pal.vermelho).withAlpha(90),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: (positivo ? Pal.esmeralda : Pal.vermelho).withAlpha(55),
+            blurRadius: 30,
+            offset: const Offset(0, 14),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(26),
+        child: Stack(
+          children: [
+            Positioned(
+              top: -70,
+              right: -50,
+              child: _Brilho(
+                cor: (positivo ? Pal.dourado : Pal.vermelho).withAlpha(46),
+                tamanho: 210,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.account_balance_wallet_outlined,
+                        color: positivo ? Pal.dourado : Pal.vermelho,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      const Text(
+                        'LUCRO TOTAL',
+                        style: TextStyle(
+                          color: Pal.textoSuave,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.8,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      dinheiro(lucroTotal),
+                      style: TextStyle(
+                        color: positivo ? Pal.dourado : Pal.vermelho,
+                        fontSize: 48,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -1,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  const Divider(color: Pal.borda, height: 1),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      _estatistica('Vendas', '${itens.length}'),
+                      Container(
+                        width: 1,
+                        height: 36,
+                        color: Pal.borda,
+                      ),
+                      _estatistica(
+                        'Faturamento',
+                        dinheiro(soma(itens, 'venda')),
+                      ),
+                      Container(
+                        width: 1,
+                        height: 36,
+                        color: Pal.borda,
+                      ),
+                      _estatistica(
+                        'Margem média',
+                        porcentagem(margemMedia(itens)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -604,47 +1419,129 @@ class _SummaryPageState extends State<SummaryPage> {
     List<Map<String, dynamic>> itens,
   ) {
     final lucroTotal = soma(itens, 'lucro');
+    final cor = corPlataforma(plataforma);
 
-    return Card(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const CircleAvatar(
-                  backgroundColor: Color(0xFFE1F3E9),
-                  child: Icon(
-                    Icons.storefront,
-                    color: Color(0xFF137A55),
+    return Container(
+      decoration: decoracaoCartao(),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(width: 5, color: cor),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          avatarPlataforma(plataforma, tamanho: 42),
+                          const SizedBox(width: 12),
+                          Text(
+                            plataforma,
+                            style: const TextStyle(
+                              color: Pal.texto,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      linha('Vendas', '${itens.length}'),
+                      linha(
+                        'Lucro total',
+                        dinheiro(lucroTotal),
+                        corValor:
+                            lucroTotal >= 0 ? Pal.dourado : Pal.vermelho,
+                      ),
+                      linha('Faturamento', dinheiro(soma(itens, 'venda'))),
+                      linha(
+                        'Margem média',
+                        porcentagem(margemMedia(itens)),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 12),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _cartaoMaisLucrativo(Map<String, dynamic> item) {
+    final lucroItem = (item['lucro'] as num?)?.toDouble() ?? 0;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: decoracaoCartao(corBorda: Pal.dourado.withAlpha(80)),
+      child: Row(
+        children: [
+          Container(
+            width: 52,
+            height: 52,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFF2D98C), Color(0xFFC9A227)],
+              ),
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Pal.dourado.withAlpha(80),
+                  blurRadius: 16,
+                  offset: const Offset(0, 7),
+                ),
+              ],
+            ),
+            child: const Icon(
+              Icons.emoji_events,
+              color: Color(0xFF4A3803),
+              size: 28,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  plataforma,
+                  item['produto'].toString(),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                    color: Pal.texto,
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${item['plataforma']}',
+                  style: const TextStyle(
+                    color: Pal.textoSuave,
+                    fontSize: 13.5,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            linha('Vendas', '${itens.length}'),
-            linha(
-              'Lucro total',
-              dinheiro(lucroTotal),
-              corValor: lucroTotal >= 0 ? Colors.green : Colors.red,
+          ),
+          const SizedBox(width: 10),
+          Text(
+            dinheiro(lucroItem),
+            style: TextStyle(
+              color: lucroItem >= 0 ? Pal.dourado : Pal.vermelho,
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
             ),
-            linha('Faturamento', dinheiro(soma(itens, 'venda'))),
-            linha('Margem média', porcentagem(margemMedia(itens))),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -652,30 +1549,23 @@ class _SummaryPageState extends State<SummaryPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: const Text(
-          'Resumo de vendas',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Atualizar resumo',
-            onPressed: _atualizar,
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
+        title: const Text('Resumo de vendas'),
+        actions: [_botaoAtualizar()],
       ),
       body: RefreshIndicator(
         onRefresh: _atualizar,
+        color: Pal.esmeralda,
+        backgroundColor: Pal.cartaoClaro,
         child: FutureBuilder<List<Map<String, dynamic>>>(
           future: _historico,
           builder: (context, snapshot) {
             if (snapshot.hasError) {
-              return ListView(
-                children: const [
-                  SizedBox(height: 180),
-                  Center(child: Text('Erro ao carregar o resumo.')),
-                ],
+              return estadoVazio(
+                icone: Icons.error_outline,
+                titulo: 'Erro ao carregar o resumo.',
+                texto: 'Puxe a tela para baixo para tentar de novo.',
               );
             }
 
@@ -686,38 +1576,14 @@ class _SummaryPageState extends State<SummaryPage> {
             final itens = snapshot.data!;
 
             if (itens.isEmpty) {
-              return ListView(
-                padding: const EdgeInsets.all(24),
-                children: const [
-                  SizedBox(height: 120),
-                  Icon(
-                    Icons.bar_chart,
-                    size: 64,
-                    color: Color(0xFF137A55),
-                  ),
-                  SizedBox(height: 16),
-                  Text(
-                    'Nenhum cálculo salvo ainda.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  SizedBox(height: 8),
-                  Text(
+              return estadoVazio(
+                icone: Icons.bar_chart,
+                titulo: 'Nenhum cálculo salvo ainda.',
+                texto:
                     'Faça um cálculo na aba Calculadora e o resumo '
                     'das suas vendas aparece aqui.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.black54),
-                  ),
-                ],
               );
             }
-
-            final lucroTotal = soma(itens, 'lucro');
-
-            final faturamentoTotal = soma(itens, 'venda');
 
             var maisLucrativo = itens.first;
 
@@ -732,56 +1598,13 @@ class _SummaryPageState extends State<SummaryPage> {
               }
             }
 
-            final lucroMaisLucrativo =
-                (maisLucrativo['lucro'] as num?)?.toDouble() ?? 0;
-
             return ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
               children: [
-                Card(
-                  color: lucroTotal >= 0
-                      ? const Color(0xFFE1F3E9)
-                      : const Color(0xFFFFE5E5),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(18),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'LUCRO TOTAL',
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          dinheiro(lucroTotal),
-                          style: TextStyle(
-                            fontSize: 34,
-                            fontWeight: FontWeight.bold,
-                            color: lucroTotal >= 0
-                                ? const Color(0xFF137A55)
-                                : Colors.red,
-                          ),
-                        ),
-                        const Divider(),
-                        linha('Vendas', '${itens.length}'),
-                        linha('Faturamento total', dinheiro(faturamentoTotal)),
-                        linha(
-                          'Margem média',
-                          porcentagem(margemMedia(itens)),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                const Text(
-                  'LUCRO POR PLATAFORMA',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 10),
+                _cartaoLucroTotal(itens),
+                const SizedBox(height: 26),
+                rotuloSecao('LUCRO POR PLATAFORMA'),
+                const SizedBox(height: 12),
                 for (final plataforma in plataformas) ...[
                   cartaoPlataforma(
                     plataforma,
@@ -791,42 +1614,10 @@ class _SummaryPageState extends State<SummaryPage> {
                   ),
                   const SizedBox(height: 12),
                 ],
-                const SizedBox(height: 8),
-                const Text(
-                  'PRODUTO MAIS LUCRATIVO',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 10),
-                Card(
-                  color: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: Color(0xFFE1F3E9),
-                      child: Icon(
-                        Icons.emoji_events,
-                        color: Color(0xFF137A55),
-                      ),
-                    ),
-                    title: Text(
-                      maisLucrativo['produto'].toString(),
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    subtitle: Text('${maisLucrativo['plataforma']}'),
-                    trailing: Text(
-                      dinheiro(lucroMaisLucrativo),
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: lucroMaisLucrativo >= 0
-                            ? Colors.green
-                            : Colors.red,
-                      ),
-                    ),
-                  ),
-                ),
+                const SizedBox(height: 14),
+                rotuloSecao('PRODUTO MAIS LUCRATIVO'),
+                const SizedBox(height: 12),
+                _cartaoMaisLucrativo(maisLucrativo),
               ],
             );
           },
