@@ -12,7 +12,6 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Baixar codigo
         uses: actions/checkout@v4
@@ -31,6 +30,26 @@ jobs:
 
       - name: Copiar aplicativo Marketplace PRO
         run: cp lib/main.dart app/lib/main.dart
+
+      - name: Icone e nome do app
+        run: |
+          python3 -m pip install --quiet --break-system-packages pillow
+          python3 - <<'PY'
+          from PIL import Image
+          import os
+          img = Image.open('Icone.png').convert('RGB')
+          w, h = img.size
+          lado = min(w, h)
+          img = img.crop(((w - lado) // 2, (h - lado) // 2, (w + lado) // 2, (h + lado) // 2))
+          tamanhos = {'mipmap-mdpi': 48, 'mipmap-hdpi': 72, 'mipmap-xhdpi': 96, 'mipmap-xxhdpi': 144, 'mipmap-xxxhdpi': 192}
+          for pasta, tam in tamanhos.items():
+              destino = f'app/android/app/src/main/res/{pasta}'
+              os.makedirs(destino, exist_ok=True)
+              img.resize((tam, tam), Image.LANCZOS).save(f'{destino}/ic_launcher.png')
+          print('Icone gerado a partir de Icone.png')
+          PY
+          rm -f app/android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          sed -i 's/android:label="marketplace_pro"/android:label="Marketplace PRO"/' app/android/app/src/main/AndroidManifest.xml
 
       - name: Compilar APK
         working-directory: app
