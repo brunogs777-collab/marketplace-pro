@@ -2175,7 +2175,7 @@ class MarketplaceApp extends StatelessWidget {
           brightness: Brightness.dark,
         ),
         scaffoldBackgroundColor: Pal.fundoBase,
-        appBarTheme: const AppBarTheme(
+        appBarTheme: const AppBarThemeData(
           backgroundColor: Colors.transparent,
           elevation: 0,
           scrolledUnderElevation: 0,
